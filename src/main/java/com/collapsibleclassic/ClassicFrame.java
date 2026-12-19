@@ -432,7 +432,13 @@ class ClassicFrame
 				return true;
 			}
 		}
-		if (!framed || !open)
+		if (!open)
+		{
+			// The closed panel is still drawn, empty, so overlays can follow it (see keepTracked). If the game
+			// redraws Modern's border while it is closed, the border shows over the game view until hidden again.
+			return shownWhileClosed != null && borderShowing(container);
+		}
+		if (!framed)
 		{
 			return false;
 		}
@@ -441,6 +447,12 @@ class ClassicFrame
 		{
 			return true;
 		}
+		return borderShowing(container);
+	}
+
+	/** Whether any piece of Modern's own border around the side panel is showing. */
+	private static boolean borderShowing(Widget container)
+	{
 		Widget[] border = container.getDynamicChildren();
 		if (border == null)
 		{
