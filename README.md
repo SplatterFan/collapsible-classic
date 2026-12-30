@@ -4,7 +4,7 @@
 
 Looks like Resizable Classic, but the side panel collapses like Resizable Modern.
 
-<p align="center"><img src="https://raw.githubusercontent.com/SplatterFan/collapsible-classic/master/media/open-vs-collapsed.png" alt="The classic side panel open on the left and collapsed on the right"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/SplatterFan/collapsible-classic/master/Media/open-vs-collapsed.png" alt="The classic side panel open on the left and collapsed on the right"></p>
 
 ## Getting Started
 
@@ -17,7 +17,7 @@ The plugin only does anything in Resizable – Modern. Fixed and Resizable – C
 
 Click the tab you have open and the panel collapses. The stones stack into two rows in the bottom right corner, and clicking any tab opens it back up.
 
-<p align="center"><img src="https://raw.githubusercontent.com/SplatterFan/collapsible-classic/master/media/collapse.gif" alt="Collapsing and reopening the side panel"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/SplatterFan/collapsible-classic/master/Media/collapse.gif" alt="Collapsing and reopening the side panel"></p>
 
 What's included:
 
@@ -39,7 +39,7 @@ RuneLite lets you pin boxes like Boosts, or one of your orbs, to the side panel 
 
 If you'd rather pinned boxes stay where they are, turn off **Pinned boxes follow collapse**.
 
-<p align="center"><img src="https://raw.githubusercontent.com/SplatterFan/collapsible-classic/master/media/pinned-follow.gif" alt="A pinned box staying put, then following the panel after the setting is turned on"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/SplatterFan/collapsible-classic/master/Media/pinned-follow.gif" alt="A pinned box staying put, then following the panel after the setting is turned on"></p>
 
 ## Orbs
 
@@ -53,19 +53,19 @@ Every orb, the XP button, the wiki banner, the compass, the multi-combat icon an
 
 Hold **Alt** and a yellow box shows up around each orb, the compass and the minimap. Drag them anywhere. **Alt + right-click** puts one back where it started.
 
-<p align="center"><img src="https://raw.githubusercontent.com/SplatterFan/collapsible-classic/master/media/move-orbs.gif" alt="Hiding some orbs and dragging the rest into a new layout"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/SplatterFan/collapsible-classic/master/Media/move-orbs.gif" alt="Hiding some orbs and dragging the rest into a new layout"></p>
 
 ### Switch Back Any Time
 
 Set a **Default positions hotkey**, or turn on **On-screen toggle** to get a small eye button. Either one flips between your layout and the normal one, and your positions are saved.
 
-<p align="center"><img src="https://raw.githubusercontent.com/SplatterFan/collapsible-classic/master/media/hotkey.gif" alt="Switching between the normal orb layout and a moved one"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/SplatterFan/collapsible-classic/master/Media/hotkey.gif" alt="Switching between the normal orb layout and a moved one"></p>
 
 ### Only When Collapsed
 
 Turn on **Moved layout only when collapsed** and the orbs stay in their normal spots while the panel is open, then switch to your layout when you collapse it.
 
-<p align="center"><img src="https://raw.githubusercontent.com/SplatterFan/collapsible-classic/master/media/moved-when-collapsed.gif" alt="The orbs switching to the moved layout as the panel collapses"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/SplatterFan/collapsible-classic/master/Media/moved-when-collapsed.gif" alt="The orbs switching to the moved layout as the panel collapses"></p>
 
 ## Status Bars
 
