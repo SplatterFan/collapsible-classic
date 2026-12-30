@@ -114,6 +114,8 @@ class ClassicFrame
 	private Rectangle leftBar, rightBar;
 	// Where the whole panel would sit when open, for the Alt-drag box; null while the frame is absent.
 	private Rectangle panelArea;
+	// 0 is solid, 255 invisible; copied from the game's own panel background.
+	private int backdropOpacity;
 	// Set by the plugin: Hide Modern logout X is on and Compact Orbs is not handling the X.
 	private boolean hideLogoutX = true;
 	// Modern's own highlight, learned the first time it is seen, so it can be put back when the frame is removed.
@@ -212,17 +214,28 @@ class ClassicFrame
 			openTop = Math.max(game.y, Math.min(saved.y, openTop));
 		}
 		panelArea = new Rectangle(x, openTop, FRAME_WIDTH, OPEN_HEIGHT);
+		// Read before anything is hidden: how see-through the game drew its own panel background, which follows the
+		// game's Transparent side panel setting. The classic backdrop copies it.
+		backdropOpacity = nativeBackdropOpacity();
 		int bottomY = openTop + OPEN_HEIGHT - ROW_HEIGHT;
 		int topY = bottomY - ROW_HEIGHT - (open ? PANEL_HEIGHT : 0);
 
 		// The bottom row is drawn first, so the backdrop and pillars go into it to sit under everything else.
 		Widget lower = states.asLayer(bottomRow);
 		Widget upper = states.asLayer(topRow);
-		if (open || config.fillCollapsedGaps())
+		// With the game's Transparent side panel on, a collapsed panel's gaps are never left empty: filled they are
+		// solid, unfilled they show the same see-through backdrop as the open panel.
+		boolean transparent = backdropOpacity > 0;
+		boolean fillGaps = !open && config.fillCollapsedGaps();
+		if (open || fillGaps || transparent)
 		{
 			int backdropY = topY + ROW_HEIGHT - BACKDROP_OVERLAP;
-			states.addSprite(lower, BACKDROP_SPRITE, true,
+			Widget backdrop = states.addSprite(lower, BACKDROP_SPRITE, true,
 				new Rectangle(x + BACKDROP_X, backdropY, BACKDROP_WIDTH, bottomY + BACKDROP_OVERLAP - backdropY));
+			if (backdrop != null)
+			{
+				backdrop.setOpacity(fillGaps ? 0 : backdropOpacity);
+			}
 		}
 		if (open)
 		{
@@ -334,6 +347,11 @@ class ClassicFrame
 
 		// The panel is moved even while closed. RuneLite overlays attached to the side panel are positioned
 		// relative to it, so this is what makes them drop down with the frame when it collapses.
+		if (!open && !config.pinnedFollowCollapse())
+		{
+			// Left hidden where it was, so pinned boxes keep the open panel's position, as in normal Modern.
+			return;
+		}
 		states.place(container, x + CONTENTS_X - MODERN_BORDER, topY + CONTENTS_Y - MODERN_BORDER);
 		if (!open)
 		{
@@ -432,7 +450,11 @@ class ClassicFrame
 				return true;
 			}
 		}
-		if (!framed || !open)
+		if (!open)
+		{
+			return closedContentsShowing(container);
+		}
+		if (!framed)
 		{
 			return false;
 		}
@@ -451,6 +473,69 @@ class ClassicFrame
 			if (piece != null && piece.getType() == WidgetType.GRAPHIC && !piece.isSelfHidden())
 			{
 				return true;
+			}
+		}
+		return false;
+	}
+
+	/** How see-through the game's own side panel background is (0 solid, 255 invisible), before this plugin hides it. */
+	private int nativeBackdropOpacity()
+	{
+		Widget background = client.getWidget(InterfaceID.ToplevelPreEoc.SIDE_BACKGROUND);
+		return background == null ? 0 : background.getOpacity();
+	}
+
+	/** Lines for ::ccdebug about the side panel background, to check the transparency copying. */
+	java.util.List<String> debugReport()
+	{
+		java.util.List<String> lines = new java.util.ArrayList<>();
+		lines.add("frame: open=" + lastOpen + " copiedOpacity=" + backdropOpacity);
+		Widget background = client.getWidget(InterfaceID.ToplevelPreEoc.SIDE_BACKGROUND);
+		if (background != null)
+		{
+			lines.add("SIDE_BACKGROUND: hidden=" + background.isSelfHidden() + " type=" + background.getType()
+				+ " sprite=" + background.getSpriteId() + " opacity=" + background.getOpacity()
+				+ " colour=" + background.getTextColor() + " filled=" + background.isFilled());
+		}
+		Widget container = client.getWidget(InterfaceID.ToplevelPreEoc.SIDE_CONTAINER);
+		Widget[] pieces = container == null ? null : container.getDynamicChildren();
+		if (pieces != null)
+		{
+			for (Widget piece : pieces)
+			{
+				if (piece != null && piece.getType() == WidgetType.GRAPHIC)
+				{
+					lines.add("SIDE_CONTAINER piece: hidden=" + piece.isSelfHidden() + " sprite=" + piece.getSpriteId()
+						+ " opacity=" + piece.getOpacity());
+				}
+			}
+		}
+		return lines;
+	}
+
+	/**
+	 * While closed, the panel is drawn empty (see {@link #keepTracked}). The game can redraw its border or contents
+	 * at any time, for example when the window moves to a screen of a different size, and anything it redraws would
+	 * show through the collapsed stones. True when that has happened, so the next frame hides it again.
+	 */
+	private boolean closedContentsShowing(Widget container)
+	{
+		if (container.isSelfHidden())
+		{
+			return false;
+		}
+		for (Widget[] group : new Widget[][]{container.getStaticChildren(), container.getDynamicChildren()})
+		{
+			if (group == null)
+			{
+				continue;
+			}
+			for (Widget child : group)
+			{
+				if (child != null && !child.isSelfHidden())
+				{
+					return true;
+				}
 			}
 		}
 		return false;

@@ -31,6 +31,7 @@
 package com.collapsibleclassic;
 
 import com.google.inject.Provides;
+import java.awt.Color;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -70,6 +71,7 @@ import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.plugins.itemstats.ItemStatPlugin;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.util.ColorUtil;
 import net.runelite.client.util.HotkeyListener;
 
 @PluginDescriptor(
@@ -227,6 +229,7 @@ public class CollapsibleClassicPlugin extends Plugin
 			restore();
 			returnDragHandles();
 			syncMulticombat(false);
+			syncMulticombatIcon();
 		});
 	}
 
@@ -244,6 +247,7 @@ public class CollapsibleClassicPlugin extends Plugin
 			return;
 		}
 		boolean orbs = orbsOn();
+		orbsMoved = movableOrbs.anyMoved();
 		movableOrbs.setStandDown(compactOrbsActive);
 		frame.setHideLogoutX(config.hideLogoutX() && !compactOrbsActive);
 		frame.apply();
@@ -448,10 +452,44 @@ public class CollapsibleClassicPlugin extends Plugin
 		{
 			refresh();
 		}
+		syncMulticombatIcon();
 		movableOrbs.enforce();
 	}
 
 	/** The game re-shows orbs through its own scripts, so this is checked before every frame. */
+	/** The game's own "in a multi-combat area" setting, which it uses to show the multi-combat icon. */
+	private static final int MULTICOMBAT_AREA_VARBIT = 4605;
+	private boolean multicombatHidden;
+
+	/**
+	 * Hides the multi-combat icon when its Orb visibility setting says so. It is handled apart from the other orbs
+	 * because the game shows and hides it as you walk in and out of multi-combat areas: when it is handed back, it
+	 * is shown only if the game says you are in one, rather than as it was when it was hidden.
+	 */
+	private void syncMulticombatIcon()
+	{
+		Widget icon = client.getWidget(InterfaceID.ToplevelPreEoc.MULTIWAY_ICON);
+		boolean hide = running && frame.active() && orbsOn() && hidden(config.multicombat());
+		if (icon == null)
+		{
+			multicombatHidden = hide;
+			return;
+		}
+		if (hide)
+		{
+			if (!icon.isSelfHidden())
+			{
+				icon.setHidden(true);
+			}
+			multicombatHidden = true;
+		}
+		else if (multicombatHidden)
+		{
+			icon.setHidden(client.getVarbitValue(MULTICOMBAT_AREA_VARBIT) != 1);
+			multicombatHidden = false;
+		}
+	}
+
 	private boolean hiddenOrbShowing()
 	{
 		for (int orb : hiddenOrbs)
@@ -503,30 +541,27 @@ public class CollapsibleClassicPlugin extends Plugin
 		return config.movedWhenCollapsed() ? !panelCollapsed : config.defaultOrbPositions();
 	}
 
-	/** A preset always hides the minimap; otherwise its Orb visibility setting decides, for the layout in use. */
+	/** The minimap's Orb visibility setting decides, for the layout in use. */
 	static boolean minimapHidden(CollapsibleClassicConfig config)
 	{
-		return presetActive(config) || config.minimap().hiddenIn(defaultLayout(config));
+		return config.minimap().hiddenIn(defaultLayout(config));
 	}
 
 	/**
-	 * The game's own placement is showing: Default orb positions is on, or nothing is moved (Move orbs off and no
-	 * preset). Otherwise your moved layout is showing.
+	 * The game's own placement is showing: default positions are switched on, or nothing has been dragged.
+	 * Otherwise your moved layout is showing.
 	 */
 	static boolean defaultLayout(CollapsibleClassicConfig config)
 	{
-		return defaultsOn(config) || !config.moveOrbs() && config.orbLayout() == OrbLayout.CUSTOM;
+		return defaultsOn(config) || !orbsMoved;
 	}
+
+	/** Something has been dragged, as of the last redraw. */
+	private static volatile boolean orbsMoved;
 
 	private boolean hidden(OrbVisibility visibility)
 	{
 		return visibility.hiddenIn(defaultLayout(config));
-	}
-
-	/** A ready-made layout is chosen, and Default orb positions is not overriding it. */
-	static boolean presetActive(CollapsibleClassicConfig config)
-	{
-		return config.orbLayout() != OrbLayout.CUSTOM && !defaultsOn(config);
 	}
 
 	private static void addIf(List<Integer> orbs, boolean hide, int... components)
@@ -565,7 +600,33 @@ public class CollapsibleClassicPlugin extends Plugin
 		else
 		{
 			refresh();
+			showUpdateNotice();
 		}
+	}
+
+	/** Set once the 1.1 notice has been dealt with, so it never comes up again. */
+	private static final String UPDATE_NOTICE_KEY = "updateNotice11";
+
+	/**
+	 * Version 1.1 removed the ready-made orb layouts and the Move orbs and Default orb positions settings, so the
+	 * orbs of someone who used them may not be where they left them. Players using the orb features get a one-time
+	 * chat message pointing them to Reset all positions. Everyone else is just marked as having seen it.
+	 */
+	private void showUpdateNotice()
+	{
+		if (configManager.getConfiguration(CollapsibleClassicConfig.GROUP, UPDATE_NOTICE_KEY) != null)
+		{
+			return;
+		}
+		configManager.setConfiguration(CollapsibleClassicConfig.GROUP, UPDATE_NOTICE_KEY, true);
+		if (!config.orbFeatures())
+		{
+			return;
+		}
+		String notice = "Collapsible Classic 1.1: The ready-made orb layouts have been removed, and other changes may"
+			+ " have moved your custom layout. If your orbs are out of place, use Reset all positions in the Orbs settings.";
+		clientThread.invokeLater(() -> client.addChatMessage(ChatMessageType.GAMEMESSAGE, "",
+			ColorUtil.wrapWithColorTag(notice, Color.RED), null));
 	}
 
 	/** Typing ::ccdebug in the chat writes a report of the orbs' state to the log and the chat box. */
@@ -576,14 +637,22 @@ public class CollapsibleClassicPlugin extends Plugin
 		{
 			return;
 		}
-		List<String> lines = movableOrbs.debugReport();
+		List<String> lines = new ArrayList<>(movableOrbs.debugReport());
+			Widget minimapWidget = client.getWidget(InterfaceID.ToplevelPreEoc.MINIMAP);
+			lines.add("state: orbsOn=" + orbsOn() + " compactOrbs=" + compactOrbsActive + " collapsed=" + panelCollapsed
+				+ " movedWhenCollapsed=" + config.movedWhenCollapsed() + " defaultsOn=" + defaultsOn(config)
+				+ " defaultLayout=" + defaultLayout(config)
+				+ " minimapHidden=" + minimapHidden(config) + " hiddenOrbs=" + hiddenOrbs.length
+				+ " minimapWidget=" + (minimapWidget == null ? "null" : minimapWidget.isSelfHidden() ? "hidden" : "showing"));
+		lines.addAll(frame.debugReport());
 		for (String line : lines)
 		{
 			log.info("[CC debug] {}", line);
 		}
 		for (String line : lines)
 		{
-			if (line.startsWith("moveOrbs") || line.startsWith("WORLD_MAP:") || line.startsWith("WIKI:"))
+			if (line.startsWith("defaults=") || line.startsWith("WORLD_MAP:") || line.startsWith("WIKI:")
+				|| line.startsWith("frame:") || line.startsWith("SIDE_BACKGROUND:") || line.startsWith("state:"))
 			{
 				client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "CC debug " + line, null);
 			}
@@ -598,12 +667,11 @@ public class CollapsibleClassicPlugin extends Plugin
 	/**
 	 * The world map orb's right-click option to minimise the minimap. Instead of switching the game to its
 	 * minimised layout, it flips Hide minimap, so the minimap goes and comes back exactly as with that setting.
-	 * Left alone when a preset hides the minimap anyway, and in the game's own minimised layout, so that layout's
-	 * own option can still restore it.
+	 * Left alone in the game's own minimised layout, so that layout's own option can still restore it.
 	 */
 	private boolean minimapToggle(String option, String target, int widgetId)
 	{
-		if (!running || !orbsOn() || !frame.active() || presetActive(config) || widgetId == -1
+		if (!running || !orbsOn() || !frame.active() || widgetId == -1
 			|| widgetId >>> 16 != ORBS_GROUP)
 		{
 			return false;

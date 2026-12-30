@@ -17,7 +17,7 @@ Interface Layout (https://github.com/wukuna/interface-layout)
 Compact Orbs (https://github.com/its-cue/compact-orbs)
   The orb movement approach (orbs re-placed every frame from their drag boxes,
   containers resized only temporarily, the world map and wiki treated as
-  right-edge pieces) and the preset orb layout coordinates.
+  right-edge pieces).
   Copyright (c) 2025, cue <https://github.com/its-cue>
 
 RuneLite Status Bars plugin (https://github.com/runelite/runelite)

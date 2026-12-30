@@ -113,7 +113,7 @@ class MovableOrbs
 	// The minimap's stone surround, whose top-left corner has the compass ring painted into it.
 	private static final int SURROUND = InterfaceID.ToplevelPreEoc.MAP_MINIMAP_GRAPHIC9;
 	private static final String TOGGLE = "TOGGLE";
-	private static final String PRESET_PREFIX = "PRESET_";
+	private static final String[] OLD_PRESETS = {"VERTICAL", "HORIZONTAL", "HORIZONTAL_WIDE"};
 	// The on-screen button, by default just under the minimap's bottom-right corner.
 	private static final int TOGGLE_SIZE = 17, TOGGLE_DEFAULT_X = 190, TOGGLE_DEFAULT_Y = 184;
 
@@ -143,8 +143,6 @@ class MovableOrbs
 	private SpritePixels erasedSurround, erasedFrom, replacedOverride;
 	private boolean surroundOverridden;
 	private Widget toggleButton;
-	/** Where the current preset block is drawn, for its Alt-drag box; null when no preset is shown. */
-	private Rectangle presetBlock;
 	private Point toggleDefault;
 	private Runnable refresh = () -> { };
 	private boolean running;
@@ -185,14 +183,13 @@ class MovableOrbs
 	/** Orbs can be moved at all, and default positions are not switched on. */
 	private boolean moving()
 	{
-		return config.moveOrbs() && !CollapsibleClassicPlugin.defaultsOn(config) && !CollapsibleClassicPlugin.presetActive(config);
+		return !CollapsibleClassicPlugin.defaultsOn(config);
 	}
 
 	/** Lays out moved orbs, the compass ring and the on-screen button. Call after {@link #restore()}. */
 	void apply(boolean active)
 	{
 		toggleButton = null;
-		presetBlock = null;
 		if (!running || !active)
 		{
 			return;
@@ -227,28 +224,6 @@ class MovableOrbs
 					Math.max(-group.y, Math.min(saved.y, canvas.height - group.y - group.height))));
 			}
 		}
-		else if (CollapsibleClassicPlugin.presetActive(config) && mapContainer != null)
-		{
-			// A compact block against the right edge of the minimap area, as in Compact Orbs.
-			// With Move orbs on, the whole block can be dragged with Alt; each preset remembers its own spot.
-			OrbLayout layout = config.orbLayout();
-			Point savedBlock = config.moveOrbs() ? savedPreset(layout) : null;
-			int blockX = savedBlock == null ? mapContainer.x + mapContainer.width - layout.getWidth()
-				: Math.max(0, Math.min(savedBlock.x, canvas.width - layout.getWidth()));
-			int blockY = savedBlock == null ? mapContainer.y
-				: Math.max(0, Math.min(savedBlock.y, canvas.height - layout.getHeight()));
-			presetBlock = new Rectangle(blockX, blockY, layout.getWidth(), layout.getHeight());
-			layout.offsets().forEach((orb, offset) ->
-			{
-				Widget widget = visible(orb.component);
-				if (widget == null)
-				{
-					return;
-				}
-				int inset = orb == Orb.COMPASS ? (COMPASS_RING_SIZE - widget.getWidth()) / 2 : 0;
-				targets.put(orb, new Point(blockX + offset.x + inset, blockY + offset.y + inset));
-			});
-		}
 
 		Widget compass = visible(Orb.COMPASS.component);
 		Point compassAt = compassBounds == null ? null : compassBounds.getLocation();
@@ -272,7 +247,7 @@ class MovableOrbs
 		boolean minimapHidden = CollapsibleClassicPlugin.minimapHidden(config);
 		boolean compassHidden = config.compass().hiddenIn(CollapsibleClassicPlugin.defaultLayout(config));
 		boolean compassDetached = minimapHidden || targets.containsKey(Orb.COMPASS)
-			&& (saved(Orb.COMPASS) != null || CollapsibleClassicPlugin.presetActive(config));
+			&& saved(Orb.COMPASS) != null;
 		if (!compassHidden && compass != null && compassAt != null && compassDetached && compass.getParent() != null)
 		{
 			int inset = (COMPASS_RING_SIZE - compass.getWidth()) / 2;
@@ -468,8 +443,8 @@ class MovableOrbs
 		lines.add("canvas=" + client.getCanvasWidth() + "x" + client.getCanvasHeight() + " real=" + real.width + "x" + real.height
 			+ " stretchedMode=" + client.isStretchedEnabled() + " resized=" + client.isResized()
 			+ " toplevel=" + client.getTopLevelInterfaceId());
-		lines.add("layout=" + config.orbLayout().name() + " compass=" + config.compass().name());
-		lines.add("moveOrbs=" + config.moveOrbs() + " defaults=" + config.defaultOrbPositions() + " moving=" + moving()
+		lines.add("compass=" + config.compass().name());
+		lines.add("defaults=" + config.defaultOrbPositions() + " moving=" + moving()
 			+ " stretched=" + stretched + " held=" + held.size() + " worldMap=" + config.worldMapOrb().name()
 			+ " wiki=" + config.wikiBanner().name() + " minimap=" + config.minimap().name());
 		for (Orb orb : Orb.values())
@@ -612,7 +587,7 @@ class MovableOrbs
 	private void addToggleButton()
 	{
 		Widget frame = client.getWidget(InterfaceID.ToplevelPreEoc.GAMEFRAME);
-		if (!config.moveOrbs() || !config.onScreenToggle() || frame == null || toggleDefault == null)
+		if (!config.onScreenToggle() || frame == null || toggleDefault == null)
 		{
 			return;
 		}
@@ -640,7 +615,7 @@ class MovableOrbs
 
 	/** Where an orb has been dragged to, or null if it has not been. */
 	/**
-	 * Forgets every dragged position: each orb, the compass, the minimap, every preset block and the on-screen
+	 * Forgets every dragged position: each orb, the compass, the minimap and the on-screen
 	 * button go back to their normal places. RuneLite's own memory of each drag box (including any attachment to
 	 * the side panel) is cleared too, so nothing can drag a piece back somewhere it can't be reached.
 	 */
@@ -651,15 +626,18 @@ class MovableOrbs
 		{
 			keys.add(orb.name());
 		}
-		for (OrbLayout layout : OrbLayout.values())
+		// Spots saved by the ready-made layouts of earlier versions, cleared along with the rest.
+		for (String preset : OLD_PRESETS)
 		{
-			keys.add(PRESET_PREFIX + layout.name());
+			keys.add("PRESET_" + preset);
 		}
 		keys.add(TOGGLE);
 		for (String key : keys)
 		{
 			configManager.unsetConfiguration(CollapsibleClassicConfig.GROUP, KEY_PREFIX + key);
 		}
+		// Default orb positions has no box in the panel, so a reset also switches it off.
+		configManager.unsetConfiguration(CollapsibleClassicConfig.GROUP, "defaultOrbPositions");
 		handles.values().forEach(handle ->
 		{
 			handle.lastApplied = null;
@@ -668,9 +646,17 @@ class MovableOrbs
 		refresh.run();
 	}
 
-	private Point savedPreset(OrbLayout layout)
+	/** Whether any orb, the compass or the minimap has been dragged from its normal place. */
+	boolean anyMoved()
 	{
-		return configManager.getConfiguration(CollapsibleClassicConfig.GROUP, KEY_PREFIX + PRESET_PREFIX + layout.name(), Point.class);
+		for (Orb orb : Orb.values())
+		{
+			if (saved(orb) != null)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private Point saved(Orb orb)
@@ -817,26 +803,12 @@ class MovableOrbs
 			// No drag boxes unless orbs can be moved; RuneLite keeps the boxes' places for later.
 			sync(orb.name(), area(active && moving() ? visible(orb.component) : null));
 		}
-		for (OrbLayout layout : OrbLayout.values())
-		{
-			if (layout != OrbLayout.CUSTOM)
-			{
-				sync(PRESET_PREFIX + layout.name(), active && layout == config.orbLayout() ? presetArea() : null);
-			}
-		}
 		sync(TOGGLE, area(active ? toggleButton : null));
 	}
 
 	private static Rectangle area(Widget widget)
 	{
 		return widget == null ? null : WidgetStates.bounds(widget);
-	}
-
-	/** The preset block's box, while a preset is shown and Move orbs allows dragging it. */
-	private Rectangle presetArea()
-	{
-		return presetBlock != null && config.moveOrbs() && CollapsibleClassicPlugin.presetActive(config)
-			? new Rectangle(presetBlock) : null;
 	}
 
 	private void sync(String key, Rectangle bounds)
@@ -858,6 +830,8 @@ class MovableOrbs
 			overlayManager.add(handle);
 		}
 		handle.getBounds().setSize(bounds.getSize());
+		// Lock layout only stops you dragging: the box stays, so a piece attached to the side panel still follows it.
+		handle.setLocked(config.lockLayout());
 		if (handle.getPreferredLocation() == null && handle.getPreferredPosition() == null)
 		{
 			handle.getBounds().setLocation(bounds.getLocation());
@@ -890,6 +864,12 @@ class MovableOrbs
 		public String getName()
 		{
 			return "COLLAPSIBLE_CLASSIC_ORB_" + key;
+		}
+
+		// RuneLite only lets an overlay change this itself, so the lock goes through here.
+		private void setLocked(boolean locked)
+		{
+			setMovable(!locked);
 		}
 
 		// RuneLite calls this when the box is reset with Alt right-click; the orb then goes back to its own place.
@@ -944,10 +924,6 @@ class MovableOrbs
 			if (TOGGLE.equals(key))
 			{
 				return MovableOrbs.area(toggleButton);
-			}
-			if (key.startsWith(PRESET_PREFIX))
-			{
-				return key.equals(PRESET_PREFIX + config.orbLayout().name()) ? presetArea() : null;
 			}
 			if (!moving())
 			{

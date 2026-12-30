@@ -46,8 +46,8 @@ public interface CollapsibleClassicConfig extends Config
 
 	@ConfigSection(
 		name = "Orbs",
-		description = "Optional orb features: moving the orbs with Alt, preset layouts and default positions. Off by default, and switched off automatically while the Compact Orbs plugin is on.",
-		position = 2,
+		description = "Optional orb features: moving the orbs with Alt and default positions. Off by default, and switched off automatically while the Compact Orbs plugin is on.",
+		position = 1,
 		closedByDefault = true
 	)
 	String orbsSection = "orbs";
@@ -55,7 +55,7 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigSection(
 		name = "Orb visibility",
 		description = "Choose when each orb, button, the compass and the minimap is hidden: in the default layout, in your moved layout, or both. Needs Orb features on.",
-		position = 3,
+		position = 2,
 		closedByDefault = true
 	)
 	String orbVisibilitySection = "orbVisibility";
@@ -85,35 +85,23 @@ public interface CollapsibleClassicConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "orbLayout",
-		name = "Orb layout",
-		description = "Pick a ready-made compact layout (the minimap is hidden and the orbs packed into the top-right corner), or Custom to place them yourself with Move orbs.",
-		section = orbsSection,
-		position = 1
-	)
-	default OrbLayout orbLayout()
-	{
-		return OrbLayout.CUSTOM;
-	}
-
-	@ConfigItem(
-		keyName = "moveOrbs",
-		name = "Move orbs",
-		description = "Let the orbs, compass and minimap (or a whole preset layout) be dragged anywhere while Alt is held. Alt right-click puts it back.",
-		section = orbsSection,
+		keyName = "pinnedFollowCollapse",
+		name = "Pinned boxes follow collapse",
+		description = "RuneLite boxes pinned to the side panel (Overlay Origin: Sidepanel) drop down with the stones when the panel collapses. Turn off to keep them where they are, as in normal Resizable Modern.",
+		section = sidePanelSection,
 		position = 2
 	)
-	default boolean moveOrbs()
+	default boolean pinnedFollowCollapse()
 	{
-		return false;
+		return true;
 	}
 
 	@ConfigItem(
 		keyName = "defaultOrbPositions",
 		name = "Default orb positions",
-		description = "Show the orbs, compass, minimap and multi-combat icon in their normal places. Your dragged positions are kept and come back when this is switched off.",
+		description = "Whether the orbs are in their normal places instead of your dragged ones. Not shown in the panel: the hotkey and the on-screen eye button switch it.",
 		section = orbsSection,
-		position = 3
+		hidden = true
 	)
 	default boolean defaultOrbPositions()
 	{
@@ -121,9 +109,21 @@ public interface CollapsibleClassicConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "lockLayout",
+		name = "Lock layout",
+		description = "Stop the orbs, compass, minimap and eye button from being dragged, so holding Alt for something else never moves them. Your layout stays as it is, and pieces attached to the side panel still follow it.",
+		section = orbsSection,
+		position = 5
+	)
+	default boolean lockLayout()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "defaultOrbPositionsKey",
 		name = "Default positions hotkey",
-		description = "A key that switches Default orb positions on and off.",
+		description = "A key that switches between your dragged orb layout and the normal positions. Your dragged positions are kept.",
 		section = orbsSection,
 		position = 4
 	)
@@ -135,9 +135,9 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigItem(
 		keyName = "movedWhenCollapsed",
 		name = "Moved layout only when collapsed",
-		description = "Use the default orb layout while the side panel is open, and switch to your moved layout (dragged orbs or a preset) when you collapse it. While on, this decides by itself and Default orb positions (and its hotkey and eye button) is ignored.",
+		description = "Use the default orb layout while the side panel is open, and switch to your moved layout (your dragged orbs) when you collapse it. While on, this decides by itself and the hotkey and eye button are ignored.",
 		section = orbsSection,
-		position = 5
+		position = 2
 	)
 	default boolean movedWhenCollapsed()
 	{
@@ -147,9 +147,9 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigItem(
 		keyName = "onScreenToggle",
 		name = "On-screen toggle",
-		description = "With Move orbs on, show a small button on the game screen that switches Default orb positions on and off. Drag it with Alt like the orbs.",
+		description = "Show a small eye button on the game screen that switches between your dragged orb layout and the normal positions. Drag it with Alt like the orbs.",
 		section = orbsSection,
-		position = 6
+		position = 3
 	)
 	default boolean onScreenToggle()
 	{
@@ -161,7 +161,7 @@ public interface CollapsibleClassicConfig extends Config
 		name = "Prevent orb click-through",
 		description = "Stop clicks on the orbs and buttons around the minimap from also reaching the game world underneath, so clicking an orb never walks you somewhere.",
 		section = orbsSection,
-		position = 7
+		position = 1
 	)
 	default boolean preventOrbClickThrough()
 	{
@@ -171,9 +171,9 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigItem(
 		keyName = "resetOrbPositions",
 		name = "Reset all positions",
-		description = "Tick to put every dragged orb, the compass, the minimap, any moved preset and the side panel back in its normal place. It unticks itself.",
+		description = "Tick to put every dragged orb, the compass, the minimap and the side panel back in its normal place. It unticks itself.",
 		section = orbsSection,
-		position = 8
+		position = 6
 	)
 	default boolean resetOrbPositions()
 	{
@@ -184,7 +184,7 @@ public interface CollapsibleClassicConfig extends Config
 		keyName = "fillCollapsedGaps",
 		section = sidePanelSection,
 		name = "Fill collapsed gaps",
-		description = "When the side panel is closed, draw the inventory background behind the two stone rows so the game world does not show through between the stones. Uses the active resource pack's background.",
+		description = "When the side panel is closed, draw the inventory background behind the two stone rows so the game world does not show through between the stones. Filled gaps are always solid; with the game's Transparent side panel on, unfilled gaps show the see-through background instead of the game world. Uses the active resource pack's background.",
 		position = 0
 	)
 	default boolean fillCollapsedGaps()
@@ -195,7 +195,7 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigSection(
 		name = "Status bars",
 		description = "Hitpoints and Prayer bars drawn over the two pillars. Turn off RuneLite's own Status Bars plugin to avoid two sets.",
-		position = 1,
+		position = 3,
 		closedByDefault = true
 	)
 	String statusBarsSection = "statusBars";
@@ -229,9 +229,9 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigItem(
 		keyName = "hitpointsOrbVisibility",
 		name = "Hitpoints orb",
-		description = "When to hide the Hitpoints orb beside the minimap. The default layout is the game's own placement (Default orb positions on, or nothing moved); the moved layout is your dragged orbs or a preset.",
+		description = "When to hide the Hitpoints orb beside the minimap. The default layout is the game's own placement (switched to with the hotkey or eye button, or when nothing has been dragged); the moved layout is your dragged orbs.",
 		section = orbVisibilitySection,
-		position = 0
+		position = 2
 	)
 	default OrbVisibility hitpointsOrb()
 	{
@@ -241,9 +241,9 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigItem(
 		keyName = "prayerOrbVisibility",
 		name = "Prayer orb",
-		description = "When to hide the Prayer orb. The default layout is the game's own placement (Default orb positions on, or nothing moved); the moved layout is your dragged orbs or a preset.",
+		description = "When to hide the Prayer orb. The default layout is the game's own placement (switched to with the hotkey or eye button, or when nothing has been dragged); the moved layout is your dragged orbs.",
 		section = orbVisibilitySection,
-		position = 1
+		position = 5
 	)
 	default OrbVisibility prayerOrb()
 	{
@@ -253,9 +253,9 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigItem(
 		keyName = "runOrbVisibility",
 		name = "Run orb",
-		description = "When to hide the Run energy orb. The default layout is the game's own placement (Default orb positions on, or nothing moved); the moved layout is your dragged orbs or a preset.",
+		description = "When to hide the Run energy orb. The default layout is the game's own placement (switched to with the hotkey or eye button, or when nothing has been dragged); the moved layout is your dragged orbs.",
 		section = orbVisibilitySection,
-		position = 2
+		position = 6
 	)
 	default OrbVisibility runOrb()
 	{
@@ -265,9 +265,9 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigItem(
 		keyName = "specialOrbVisibility",
 		name = "Special attack orb",
-		description = "When to hide the Special attack orb. The default layout is the game's own placement (Default orb positions on, or nothing moved); the moved layout is your dragged orbs or a preset.",
+		description = "When to hide the Special attack orb. The default layout is the game's own placement (switched to with the hotkey or eye button, or when nothing has been dragged); the moved layout is your dragged orbs.",
 		section = orbVisibilitySection,
-		position = 3
+		position = 7
 	)
 	default OrbVisibility specialOrb()
 	{
@@ -277,9 +277,9 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigItem(
 		keyName = "xpButtonVisibility",
 		name = "XP button",
-		description = "When to hide the XP drops button. The default layout is the game's own placement (Default orb positions on, or nothing moved); the moved layout is your dragged orbs or a preset.",
+		description = "When to hide the XP drops button. The default layout is the game's own placement (switched to with the hotkey or eye button, or when nothing has been dragged); the moved layout is your dragged orbs.",
 		section = orbVisibilitySection,
-		position = 4
+		position = 11
 	)
 	default OrbVisibility xpButton()
 	{
@@ -289,9 +289,9 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigItem(
 		keyName = "worldMapOrbVisibility",
 		name = "World map orb",
-		description = "When to hide the world map orb. The default layout is the game's own placement (Default orb positions on, or nothing moved); the moved layout is your dragged orbs or a preset.",
+		description = "When to hide the world map orb. The default layout is the game's own placement (switched to with the hotkey or eye button, or when nothing has been dragged); the moved layout is your dragged orbs.",
 		section = orbVisibilitySection,
-		position = 5
+		position = 10
 	)
 	default OrbVisibility worldMapOrb()
 	{
@@ -301,9 +301,9 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigItem(
 		keyName = "wikiBannerVisibility",
 		name = "Wiki banner",
-		description = "When to hide the Wiki banner. The default layout is the game's own placement (Default orb positions on, or nothing moved); the moved layout is your dragged orbs or a preset.",
+		description = "When to hide the Wiki banner. The default layout is the game's own placement (switched to with the hotkey or eye button, or when nothing has been dragged); the moved layout is your dragged orbs.",
 		section = orbVisibilitySection,
-		position = 6
+		position = 9
 	)
 	default OrbVisibility wikiBanner()
 	{
@@ -313,9 +313,9 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigItem(
 		keyName = "activityOrbVisibility",
 		name = "Activity adviser",
-		description = "When to hide the activity adviser orb. The default layout is the game's own placement (Default orb positions on, or nothing moved); the moved layout is your dragged orbs or a preset.",
+		description = "When to hide the activity adviser orb. The default layout is the game's own placement (switched to with the hotkey or eye button, or when nothing has been dragged); the moved layout is your dragged orbs.",
 		section = orbVisibilitySection,
-		position = 7
+		position = 0
 	)
 	default OrbVisibility activityOrb()
 	{
@@ -325,7 +325,7 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigItem(
 		keyName = "storeOrbVisibility",
 		name = "Store orb",
-		description = "When to hide the store orb. The default layout is the game's own placement (Default orb positions on, or nothing moved); the moved layout is your dragged orbs or a preset.",
+		description = "When to hide the store orb. The default layout is the game's own placement (switched to with the hotkey or eye button, or when nothing has been dragged); the moved layout is your dragged orbs.",
 		section = orbVisibilitySection,
 		position = 8
 	)
@@ -337,9 +337,9 @@ public interface CollapsibleClassicConfig extends Config
 	@ConfigItem(
 		keyName = "compassVisibility",
 		name = "Compass",
-		description = "When to hide the compass. The default layout is the game's own placement (Default orb positions on, or nothing moved); the moved layout is your dragged orbs or a preset.",
+		description = "When to hide the compass. The default layout is the game's own placement (switched to with the hotkey or eye button, or when nothing has been dragged); the moved layout is your dragged orbs.",
 		section = orbVisibilitySection,
-		position = 10
+		position = 1
 	)
 	default OrbVisibility compass()
 	{
@@ -347,11 +347,23 @@ public interface CollapsibleClassicConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "multicombatVisibility",
+		name = "Multi-combat icon",
+		description = "When to hide the multi-combat indicator. The default layout is the game's own placement (switched to with the hotkey or eye button, or when nothing has been dragged); the moved layout is your dragged orbs.",
+		section = orbVisibilitySection,
+		position = 4
+	)
+	default OrbVisibility multicombat()
+	{
+		return OrbVisibility.SHOW;
+	}
+
+	@ConfigItem(
 		keyName = "minimapVisibility",
 		name = "Minimap",
-		description = "When to hide the minimap itself (the compass and orbs stay). Right-clicking the world map orb and choosing Minimise or Restore minimap flips it for the layout you're in. The default layout is the game's own placement (Default orb positions on, or nothing moved); the moved layout is your dragged orbs or a preset.",
+		description = "When to hide the minimap itself (the compass and orbs stay). Right-clicking the world map orb and choosing Minimise or Restore minimap flips it for the layout you're in. The default layout is the game's own placement (switched to with the hotkey or eye button, or when nothing has been dragged); the moved layout is your dragged orbs.",
 		section = orbVisibilitySection,
-		position = 9
+		position = 3
 	)
 	default OrbVisibility minimap()
 	{
